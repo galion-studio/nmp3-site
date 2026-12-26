@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NMP3 Seal Lab — Noise, Map, Plane</title>
+  <meta name="description" content="NMP3 Seal Lab — locked Seal pipeline, header layout, sample sizes, and an on-demand WebCrypto Seal/Unseal test.">
+  <link rel="stylesheet" href="./styles.css">
+  <style>
+    [hidden] { display: none !important; }
+    .nav-home {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--accent-2);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .nav-home:hover { text-decoration: underline; }
+    .lab-controls {
+      display: grid;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .lab-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: end;
+    }
+    .field {
+      display: grid;
+      gap: 6px;
+      min-width: min(100%, 240px);
+      flex: 1 1 240px;
+    }
+    .field label {
+      color: var(--muted);
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .field select,
+    .field textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--bg-2);
+      color: var(--text);
+      font: inherit;
+      padding: 10px 12px;
+    }
+    .field textarea {
+      min-height: 96px;
+      resize: vertical;
+      font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      font-size: 13px;
+    }
+    .field select:focus-visible,
+    .field textarea:focus-visible {
+      outline: 2px solid var(--accent-2);
+      outline-offset: 2px;
+    }
+    .custom-wrap[hidden] { display: none; }
+    .pipeline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .pipeline li {
+      background: var(--bg-2);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 13px;
+    }
+    .pipeline .arrow { color: var(--muted); border: 0; background: transparent; padding: 0 2px; }
+    .hex {
+      margin: 12px 0 0;
+      padding: 12px;
+      background: var(--bg-2);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      font-size: 12px;
+      overflow-wrap: anywhere;
+      color: #d5e6ff;
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-inner">
+      <div class="brand">
+        <span class="mark" aria-hidden="true"></span>
+        <div>
+          <p class="eyebrow">Galion Labs</p>
+          <h1>NMP3 Seal Lab</h1>
+          <p class="subtitle">NMP3 — Noise, Map, Plane</p>
+        </div>
+      </div>
+      <div class="badge">
+        <span class="dot" aria-hidden="true"></span>
+        <span>On-demand Seal · Never runs on load</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="panel" aria-labelledby="nav-title">
+      <div class="panel-head">
+        <h2 id="nav-title">Back to NMP3 Live</h2>
+        <p class="hint">This lab is a standalone page. Home stays at <code>./</code>.</p>
+      </div>
+      <a class="nav-home" href="./">← NMP3 Live home</a>
+    </section>
+
+    <section class="panel" aria-labelledby="pipe-title">
+      <div class="panel-head">
+        <h2 id="pipe-title">Seal pipeline</h2>
+        <p class="hint">gzip → AES-256-GCM (PBKDF2 SHA-256, <code>1,000</code> iterations, passphrase <code>galion-heart-open</code>) → NMPK catalog.</p>
+      </div>
+      <ol class="pipeline">
+        <li>gzip</li>
+        <li class="arrow" aria-hidden="true">→</li>
+        <li>AES-256-GCM</li>
+        <li class="arrow" aria-hidden="true">→</li>
+        <li>NMPK catalog</li>
+      </ol>
+      <div class="table-wrap" style="margin-top:14px">
+        <table>
+          <tbody>
+            <tr><th>Compression</th><td>gzip</td></tr>
+            <tr><th>Cipher</th><td>AES-256-GCM</td></tr>
+            <tr><th>KDF</th><td>PBKDF2 SHA-256</td></tr>
+            <tr><th>Iterations</th><td>1,000</td></tr>
+            <tr><th>Passphrase</th><td><code>galion-heart-open</code></td></tr>
+            <tr><th>Catalog</th><td>NMPK catalog</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="head-title">
+      <div class="panel-head">
+        <h2 id="head-title">Seal header</h2>
+        <p class="hint">Magic <code>SEAL</code> (4 B) + version <code>1</code> (4 B) + raw length (4 B) + salt (16 B) + IV (12 B) = <code>SEAL_HEAD = 40</code> bytes; <code>GCM_TAG = 16</code> bytes.</p>
+      </div>
+      <div class="cards">
+        <article class="card"><p class="k">SEAL_HEAD</p><p class="v">40</p><p class="n">bytes</p></article>
+        <article class="card"><p class="k">GCM_TAG</p><p class="v">16</p><p class="n">bytes</p></article>
+        <article class="card"><p class="k">Magic</p><p class="v">SEAL</p><p class="n">4 B</p></article>
+        <article class="card"><p class="k">Version</p><p class="v">1</p><p class="n">4 B</p></article>
+      </div>
+      <div class="table-wrap" style="margin-top:14px">
+        <table>
+          <thead><tr><th>Field</th><th>Size</th><th>Offset</th></tr></thead>
+          <tbody>
+            <tr><td>Magic <code>SEAL</code></td><td>4 B</td><td>0</td></tr>
+            <tr><td>Version <code>1</code></td><td>4 B</td><td>4</td></tr>
+            <tr><td>Raw length</td><td>4 B</td><td>8</td></tr>
+            <tr><td>Salt</td><td>16 B</td><td>12</td></tr>
+            <tr><td>IV</td><td>12 B</td><td>28</td></tr>
+            <tr><td><code>SEAL_HEAD</code></td><td>40 B</td><td>0–39</td></tr>
+            <tr><td><code>GCM_TAG</code></td><td>16 B</td><td>trailing AES-GCM tag</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="size-title">
+      <div class="panel-head">
+        <h2 id="size-title">Locked sample sizes</h2>
+        <p class="hint">These constants are documentary. The live test never allocates the 31,457,280-byte repeated file.</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <tbody>
+            <tr><th>MAP_BYTES</th><td>20,308</td></tr>
+            <tr><th>SEAL_LINE</th><td>64 (35 bytes text <code>nmp3 cell q=0 r=0 u=-1 0 1 step +1\n</code> + 29 zero bytes)</td></tr>
+            <tr><th>SEAL_REPEATS</th><td>491,520</td></tr>
+            <tr><th>SEAL_BYTES</th><td>31,457,280 (20,308 × 1,549 + 188)</td></tr>
+            <tr><th>DENSE_BYTES</th><td>262,144</td></tr>
+            <tr><th>REFUSED_BYTES</th><td>3,145,728</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="live-title">
+      <div class="panel-head">
+        <h2 id="live-title">Live Seal &amp; Verify</h2>
+        <p class="hint">Runs only when you press the button. It does not run on page load. Choose one ROOF (20,308 B) or custom text. The 31 MB repeated file is never built here.</p>
+      </div>
+      <div class="lab-controls">
+        <div class="lab-row">
+          <div class="field">
+            <label for="seal-preset">Payload preset</label>
+            <select id="seal-preset">
+              <option value="roof" selected>1 ROOF · 20,308 B</option>
+              <option value="custom">Custom text</option>
+            </select>
+          </div>
+        </div>
+        <div class="field custom-wrap" id="custom-wrap" hidden>
+          <label for="seal-custom">Custom text</label>
+          <textarea id="seal-custom" maxlength="65536" placeholder="Type a short payload. UTF-8 bytes are sealed as-is."></textarea>
+        </div>
+      </div>
+      <button type="button" id="seal-run" class="btn">Run Live Seal &amp; Verify</button>
+      <p id="seal-state" class="state" role="status">Not run yet.</p>
+      <dl class="meta-grid results" id="seal-results" hidden>
+        <div><dt>Raw sample</dt><dd id="out-raw">—</dd></div>
+        <div><dt>Compressed size</dt><dd id="out-gz">—</dd></div>
+        <div><dt>SEAL_HEAD</dt><dd id="out-head">—</dd></div>
+        <div><dt>GCM_TAG</dt><dd id="out-tag">—</dd></div>
+        <div><dt>Sealed total</dt><dd id="out-total">—</dd></div>
+        <div><dt>Opened size</dt><dd id="out-open">—</dd></div>
+        <div><dt>Header magic</dt><dd id="out-magic">—</dd></div>
+        <div><dt>Header version</dt><dd id="out-ver">—</dd></div>
+        <div><dt>Byte-for-byte match</dt><dd id="out-rt">—</dd></div>
+      </dl>
+      <p class="hex" id="out-hex" hidden></p>
+    </section>
+  </main>
+
+  <footer class="wrap foot">
+    <p>NMP3 Seal Lab · <a href="./">NMP3 Live home</a> · <a href="https://github.com/galion-studio/nmp3-site">galion-studio/nmp3-site</a> · <a href="https://galion-studio.github.io/nmp3-site/">https://galion-studio.github.io/nmp3-site/</a></p>
+  </footer>
+
+  <script>
+  (() => {
+    const SEAL_HEAD = 40;
+    const GCM_TAG = 16;
+    const MAP_BYTES = 20308;
+    const SEAL_LINE = 64;
+    const SEAL_REPEATS = 491520;
+    const SEAL_BYTES = 31457280;
+    const DENSE_BYTES = 262144;
+    const REFUSED_BYTES = 3145728;
+    const PASSPHRASE = "galion-heart-open";
+    const ITERATIONS = 1000;
+    const MAX_LIVE_BYTES = DENSE_BYTES;
+
+    const $ = (id) => document.getElementById(id);
+
+    function setText(id, value) {
+      const el = $(id);
+      if (el) el.textContent = value == null || value === "" ? "—" : String(value);
+    }
+
+    function fmt(n) {
+      return n.toLocaleString("en-US") + " bytes";
+    }
+
+    function roofPayload() {
+      const bytes = new Uint8Array(MAP_BYTES);
+      const label = new TextEncoder().encode("NMP3 ROOF sample ");
+      for (let i = 0; i < bytes.length; i++) {
+        bytes[i] = label[i % label.length] ^ (i & 0xff);
+      }
+      return bytes;
+    }
+
+    function selectedPayload() {
+      const preset = $("seal-preset").value;
+      if (preset === "custom") {
+        const text = $("seal-custom").value;
+        if (!text) throw new Error("Enter custom text before running the live seal.");
+        const bytes = new TextEncoder().encode(text);
+        if (bytes.length > MAX_LIVE_BYTES) {
+          throw new Error("Custom text is larger than DENSE_BYTES (262,144).");
+        }
+        return bytes;
+      }
+      return roofPayload();
+    }
+
+    async function gzip(bytes) {
+      const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream("gzip"));
+      return new Uint8Array(await new Response(stream).arrayBuffer());
+    }
+
+    async function gunzip(bytes) {
+      const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+      return new Uint8Array(await new Response(stream).arrayBuffer());
+    }
+
+    async function deriveKey(salt) {
+      const base = await crypto.subtle.importKey(
+        "raw",
+        new TextEncoder().encode(PASSPHRASE),
+        "PBKDF2",
+        false,
+        ["deriveKey"]
+      );
+      return crypto.subtle.deriveKey(
+        { name: "PBKDF2", salt, iterations: ITERATIONS, hash: "SHA-256" },
+        base,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["encrypt", "decrypt"]
+      );
+    }
+
+    function writeHead(rawLength, salt, iv) {
+      const head = new Uint8Array(SEAL_HEAD);
+      head.set(new TextEncoder().encode("SEAL"), 0);
+      const view = new DataView(head.buffer);
+      view.setUint32(4, 1, true);
+      view.setUint32(8, rawLength, true);
+      head.set(salt, 12);
+      head.set(iv, 28);
+      return head;
+    }
+
+    function readHead(sealed) {
+      const magic = new TextDecoder().decode(sealed.subarray(0, 4));
+      const view = new DataView(sealed.buffer, sealed.byteOffset, sealed.byteLength);
+      return {
+        magic,
+        version: view.getUint32(4, true),
+        rawLength: view.getUint32(8, true),
+        salt: sealed.subarray(12, 28),
+        iv: sealed.subarray(28, 40),
+      };
+    }
+
+    function equalBytes(a, b) {
+      if (a.length !== b.length) return false;
+      let diff = 0;
+      for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+      return diff === 0;
+    }
+
+    function toHex(bytes, limit) {
+      const n = Math.min(bytes.length, limit);
+      let out = "";
+      for (let i = 0; i < n; i++) out += bytes[i].toString(16).padStart(2, "0");
+      if (bytes.length > limit) out += "…";
+      return out;
+    }
+
+    function syncPreset() {
+      const custom = $("seal-preset").value === "custom";
+      $("custom-wrap").hidden = !custom;
+    }
+
+    async function runSealVerify() {
+      const button = $("seal-run");
+      const state = $("seal-state");
+      const results = $("seal-results");
+      const hex = $("out-hex");
+      button.disabled = true;
+      state.className = "state";
+      state.textContent = "Sealing sample…";
+      try {
+        if (!window.CompressionStream || !window.DecompressionStream || !crypto.subtle) {
+          throw new Error("This browser does not support CompressionStream or WebCrypto.");
+        }
+        const raw = selectedPayload();
+        if (raw.length >= REFUSED_BYTES || raw.length === SEAL_BYTES) {
+          throw new Error("Live Seal refuses payloads at REFUSED_BYTES or SEAL_BYTES.");
+        }
+        const compressed = await gzip(raw);
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const key = await deriveKey(salt);
+        const cipherWithTag = new Uint8Array(
+          await crypto.subtle.encrypt({ name: "AES-GCM", iv, tagLength: 128 }, key, compressed)
+        );
+        if (cipherWithTag.length < GCM_TAG) throw new Error("AES-GCM output is shorter than GCM_TAG.");
+        const head = writeHead(raw.length, salt, iv);
+        const sealed = new Uint8Array(head.length + cipherWithTag.length);
+        sealed.set(head, 0);
+        sealed.set(cipherWithTag, head.length);
+
+        const parsed = readHead(sealed);
+        if (parsed.magic !== "SEAL" || parsed.version !== 1) throw new Error("Seal header did not match.");
+        if (head.length !== SEAL_HEAD) throw new Error("SEAL_HEAD is not 40 bytes.");
+        if (sealed.length < SEAL_HEAD + GCM_TAG) throw new Error("Sealed output is shorter than head plus tag.");
+        const body = sealed.subarray(SEAL_HEAD);
+        const openedKey = await deriveKey(parsed.salt);
+        const openedCompressed = new Uint8Array(
+          await crypto.subtle.decrypt({ name: "AES-GCM", iv: parsed.iv, tagLength: 128 }, openedKey, body)
+        );
+        const opened = await gunzip(openedCompressed);
+        const ok = parsed.rawLength === raw.length && equalBytes(opened, raw);
+
+        setText("out-raw", fmt(raw.length));
+        setText("out-gz", fmt(compressed.length));
+        setText("out-head", fmt(SEAL_HEAD));
+        setText("out-tag", fmt(GCM_TAG));
+        setText("out-total", fmt(sealed.length));
+        setText("out-open", fmt(opened.length));
+        setText("out-magic", parsed.magic);
+        setText("out-ver", String(parsed.version));
+        setText("out-rt", ok ? "verified" : "failed");
+        results.hidden = false;
+        hex.hidden = false;
+        hex.textContent = "SEAL_HEAD hex: " + toHex(head, SEAL_HEAD) + " · sealed prefix: " + toHex(sealed, 48);
+        state.className = ok ? "state ok" : "state bad";
+        state.textContent = ok
+          ? "Byte-for-byte match confirmed. Sealed total = SEAL_HEAD (40) + compressed size + GCM_TAG (16)."
+          : "Round-trip failed.";
+      } catch (err) {
+        results.hidden = false;
+        setText("out-rt", "failed");
+        hex.hidden = true;
+        state.className = "state bad";
+        state.textContent = err && err.message ? err.message : "Seal verify failed.";
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const preset = $("seal-preset");
+      const button = $("seal-run");
+      if (preset) preset.addEventListener("change", syncPreset);
+      if (button) button.addEventListener("click", runSealVerify);
+      syncPreset();
+    });
+  })();
+  </script>
+</body>
+</html>
