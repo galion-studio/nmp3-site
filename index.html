@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>NMP3 — Open research for all humanity</title>
+    <meta name="description" content="A full open research project, to benefit all humanity, so we can build and explore the universe." />
+    <meta name="theme-color" content="#12110e" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Schibsted+Grotesk:wght@500;600;700&display=swap" />
+    <script>
+      // GitHub Pages SPA redirect restore: 404.html stores the requested path
+      // in sessionStorage and sends the browser to /nmp3-site/.
+      (function () {
+        try {
+          var redirect = sessionStorage.getItem("nmp3-site-spa-redirect");
+          if (redirect) {
+            sessionStorage.removeItem("nmp3-site-spa-redirect");
+            if (redirect.indexOf("/nmp3-site/") === 0 || redirect === "/nmp3-site") {
+              window.history.replaceState(null, "", redirect);
+            }
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <script type="module" src="/src/pages-main.tsx"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
