@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://galion-studio.github.io/nmp3-site/sitemap.xml
