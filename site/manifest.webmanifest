@@ -1,0 +1,10 @@
+{
+  "name": "NMP3 Live — Noise, Map, Plane",
+  "short_name": "NMP3 Live",
+  "description": "Always-on, self-updating NMP3 — Noise, Map, Plane specification and live seal verifier.",
+  "start_url": "/nmp3-site/",
+  "scope": "/nmp3-site/",
+  "display": "standalone",
+  "background_color": "#07090d",
+  "theme_color": "#07090d"
+}
